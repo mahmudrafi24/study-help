@@ -1,0 +1,13 @@
+{
+  "name": "study-help",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 5173",
+    "build": "next build --webpack"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,12 +1,7 @@
-import { adminURL } from "./config.js";
 import {
   $,
-  app,
   api,
-  brand,
   esc,
-  icon,
-  signIn,
   shell,
   profile,
   stats,
@@ -29,14 +24,6 @@ let user,
   timer,
   routeVersion = 0;
 let pending = Promise.resolve();
-
-function landing() {
-  app.innerHTML = `<div class="auth"><section>${brand}<div class="landing">
-    <h1>Hello!</h1><p>Choose your login option</p>
-    <a href="#login"><span><b>Student</b>Practice exams and view scores.</span>${icon("white")}</a>
-    <a href="${esc(adminURL)}"><span><b>Admin</b>Manage exams and students.</span>${icon("blue")}</a>
-    </div></section><div class="art"></div></div>`;
-}
 
 function examRow(exam, i) {
   const running = Boolean(exam.started);
@@ -153,11 +140,8 @@ async function render() {
   const version = ++routeVersion;
   clearInterval(timer);
   const [page, rawId] = location.hash.slice(1).split("/");
-  if (!sessionStorage.token) {
-    if (page === "login" || page === "signup") return signIn(page === "signup");
-    return landing();
-  }
   await pending;
+  if (version !== routeVersion) return;
   user ??= await api("/me");
   const id = Number(rawId);
   const [exams, history, item] = await Promise.all([
@@ -259,5 +243,26 @@ async function render() {
       <div>${activity}${tasks(todo)}</div></div>`);
   }
 }
-window.onhashchange = render;
-render();
+export function mountStudent() {
+  function handleError(event) {
+    showError(event.reason);
+    if (!$("#app").children.length) {
+      $("#app").innerHTML =
+        '<div class="panel"><h2>Could not load StudyHelp</h2><button class="primary">Try again</button></div>';
+      $("#app button").onclick = () => location.reload();
+    }
+  }
+
+  window.addEventListener("unhandledrejection", handleError);
+  window.addEventListener("hashchange", render);
+  render();
+  return () => {
+    routeVersion++;
+    clearInterval(timer);
+    window.removeEventListener("hashchange", render);
+    window.removeEventListener("unhandledrejection", handleError);
+    document.onclick = null;
+    document.onkeydown = null;
+    user = undefined;
+  };
+}

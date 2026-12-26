@@ -1,8 +1,7 @@
 import { apiURL } from "./config.js";
 
 export const $ = (selector) => document.querySelector(selector);
-export const app = $("#app");
-export const dialog = $("#dialog");
+
 export const esc = (value) =>
   String(value)
     .replaceAll("&", "&amp;")
@@ -10,7 +9,7 @@ export const esc = (value) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-export const icon = (name) => `<img alt="" src="assets/${name}.svg">`;
+export const icon = (name) => `<img alt="" src="/assets/${name}.svg">`;
 export const brand = '<div class="brand"><i></i>StudyHelp</div>';
 export const date = (seconds) =>
   new Date(seconds * 1000).toLocaleString("en-GB", {
@@ -31,15 +30,6 @@ export function showError(error) {
   clearTimeout(errorTimeout);
   errorTimeout = setTimeout(() => (box.hidden = true), 6000);
 }
-window.addEventListener("unhandledrejection", (e) => {
-  showError(e.reason);
-  if (!app.children.length) {
-    app.innerHTML =
-      '<div class="panel"><h2>Could not load StudyHelp</h2><button class="primary">Try again</button></div>';
-    app.querySelector("button").onclick = () => location.reload();
-  }
-});
-
 export async function api(path, method = "GET", data) {
   const headers = {};
   if (sessionStorage.token) headers.Authorization = "Bearer " + sessionStorage.token;
@@ -60,45 +50,10 @@ export async function api(path, method = "GET", data) {
 }
 
 export function popup(content) {
+  const dialog = $("#dialog");
   dialog.innerHTML = `<button class="close" aria-label="Close">×</button>${content}`;
   dialog.querySelector(".close").onclick = () => dialog.close();
   dialog.showModal();
-}
-
-export function signIn(register = false, staff = false) {
-  app.innerHTML = `<div class="auth ${register ? "signup" : ""}">
-    <section>${brand}<form id="auth">
-      <h1>${staff ? "Admin sign in" : register ? "Welcome to StudyHelp!" : "Welcome Back"}</h1>
-      ${register ? '<label>Full name<input required maxlength="80" name="name" autocomplete="name" placeholder="Your full name"></label>' : ""}
-      <label>Email<input type="email" name="email" autocomplete="username" required maxlength="254" placeholder="Example@email.com"></label>
-      <label>Password<input type="password" name="password" required minlength="12" maxlength="128"
-        autocomplete="${register ? "new" : "current"}-password" placeholder="At least 12 characters"></label>
-      ${register ? '<label>Confirm password<input type="password" name="confirm" required autocomplete="new-password" placeholder="Repeat your password"></label>' : ""}
-      <button class="primary">${register ? "Create an account" : "Sign in"}</button>
-      ${
-        staff
-          ? ""
-          : register
-            ? '<p>Already have an account? <a href="#login">Login</a></p>'
-            : '<p>Don’t have an account? <a href="#signup">Sign up</a></p>'
-      }
-    </form></section><div class="art"></div></div>`;
-  $("#auth").onsubmit = async (event) => {
-    event.preventDefault();
-    const form = event.target;
-    const { confirm, ...data } = Object.fromEntries(new FormData(form));
-    if (register && data.password !== confirm) return showError(Error("Passwords do not match."));
-    const button = form.querySelector("button");
-    button.disabled = true;
-    try {
-      const result = await api(register ? "/register" : "/login", "POST", data);
-      sessionStorage.token = result.token;
-      history.replaceState(null, "", "#dashboard");
-      location.reload();
-    } finally {
-      button.disabled = false;
-    }
-  };
 }
 
 export function shell(user, links, page, title, content, activity) {
@@ -114,7 +69,7 @@ export function shell(user, links, page, title, content, activity) {
     day: "numeric",
     year: "numeric",
   });
-  app.innerHTML = `<aside>${brand}<nav>
+  $("#app").innerHTML = `<aside>${brand}<nav>
     ${links
       .map(
         ([href, image, text]) => `<a href="#${href}" title="${text}" aria-label="${text}"
